@@ -1,0 +1,45 @@
+public int createFaculty(Faculty faculty) throws UserNotFoundException { // Declare the checked exception
+
+    try (Connection conn = connectionPool.getConnection()) { // Try-with-resources
+
+        // Start the transaction
+        conn.setAutoCommit(false); // VERY IMPORTANT!
+
+        try (PreparedStatement pstmtSelect = conn.prepareStatement(selectQueryFindByEmail)) {
+            pstmtSelect.setString(1, faculty.getEmail());
+            try (ResultSet rs = pstmtSelect.executeQuery()) {
+                if (rs.next()) {
+                    conn.rollback(); // Rollback if faculty exists
+                    throw new UserNotFoundException("Faculty already exists with email: " + faculty.getEmail());
+                }
+            }
+        }
+
+        try (PreparedStatement pstmtInsert = conn.prepareStatement(insertFacultyinDb)) {
+            pstmtInsert.setString(1, faculty.getName());
+            pstmtInsert.setString(2, faculty.getEmail());
+            pstmtInsert.setString(3, faculty.getPhone());
+            pstmtInsert.setString(4, faculty.getDepartment());
+
+            int rowsInserted = pstmtInsert.executeUpdate();
+            if (rowsInserted > 0) {
+                conn.commit(); // Commit only if insert is successful
+                return 1;
+            } else {
+                conn.rollback(); // Rollback if insert fails (unlikely, but good practice)
+                return 0;
+            }
+        }
+
+    } catch (SQLException e) {
+        try {
+            if (connectionPool != null) {
+                connectionPool.getConnection().rollback(); // Rollback on any SQLException
+            }
+        } catch (SQLException ex) {
+            ex.printStackTrace(); // Log the rollback exception
+        }
+        e.printStackTrace(); // Log the original exception (use a logger!)
+        throw new RuntimeException("Error creating faculty", e); // Re-throw as unchecked exception
+    } // No need to catch InterruptedException if you are not interrupting the thread
+}

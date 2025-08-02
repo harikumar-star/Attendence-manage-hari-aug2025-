@@ -1,0 +1,20 @@
+
+select * from faculty
+select * from student
+select * from faculty_student
+select * from  faculty_sessions
+select * from student_session
+SET SQL_SAFE_UPDATES = 0
+
+alter table faculty_student
+add facEmail varchar(50)
+use  harikumar
+
+CREATE TABLE statements_customers (
+    id INT PRIMARY KEY,
+    name VARCHAR(255),
+    email VARCHAR(255),
+    mailcode VARCHAR(50)
+);
+select * from statements_customers
+USE harikumar;
